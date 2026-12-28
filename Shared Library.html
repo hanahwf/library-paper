@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shared Library</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (Latin) & Noto Sans Arabic (Arabic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Arabic', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            editorial: {
+              bg: '#F7F6F2',
+              surface: '#FFFFFF',
+              border: '#E5E3DC',
+              ink: '#1E2430',
+              muted: '#647082',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: #F7F6F2;
+      color: #1E2430;
+      font-family: 'Inter', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+    }
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1EFEA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD2DC;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9AA5B4;
+    }
+    /* Line clamp helpers */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Hidden File Input for Importing books.json -->
+  <input
+    type="file"
+    id="importFileInput"
+    accept=".json,application/json"
+    class="hidden"
+  />
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-editorial-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Brand & Status -->
+        <div class="flex items-center justify-between md:justify-start gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight">
+                Shared Library
+              </h1>
+              <p class="text-xs text-slate-500">Hana &amp; Yasin Catalog</p>
+            </div>
+          </div>
+
+          <!-- Local Edits Badge -->
+          <span
+            id="localEditsBadge"
+            class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200"
+            title="Edits are saved in your browser's localStorage. Export books.json to publish them to GitHub."
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span id="localEditsCount">0</span> local edit(s)
+          </span>
+        </div>
+
+        <!-- Top-bar Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="importBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-sm"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Import books.json
+          </button>
+
+          <button
+            id="exportBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export books.json
+          </button>
+
+          <button
+            id="resetBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 transition shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reset Local Edits
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle Fallback Banner (shown only if ./books.json fails to load) -->
+  <div
+    id="fallbackBanner"
+    class="hidden bg-indigo-50 border-b border-indigo-100 text-indigo-900"
+  >
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>
+          Showing a <strong>6-book sample</strong> because <code>./books.json</code> wasn't found. Place <code>books.json</code> in the same folder or import it manually.
+        </span>
+      </div>
+      <button
+        id="bannerImportBtn"
+        type="button"
+        class="self-start sm:self-auto px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition"
+      >
+        Import books.json
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Summary Stats Bar -->
+    <section aria-label="Library Statistics" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Total Books</p>
+        <p id="statTotal" class="text-xl font-bold text-slate-900 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Showing</p>
+        <p id="statShowing" class="text-xl font-bold text-indigo-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Hana</p>
+        <p id="statHana" class="text-xl font-bold text-rose-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Yasin</p>
+        <p id="statYasin" class="text-xl font-bold text-sky-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">With Covers</p>
+        <p id="statCovers" class="text-xl font-bold text-emerald-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Read</p>
+        <p id="statRead" class="text-xl font-bold text-emerald-700 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Reading</p>
+        <p id="statReading" class="text-xl font-bold text-amber-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-editorial-border p-3 shadow-sm">
+        <p class="text-[11px] font-medium uppercase tracking-wider text-slate-500">Unread</p>
+        <p id="statUnread" class="text-xl font-bold text-slate-600 mt-0.5">0</p>
+      </div>
+    </section>
+
+    <!-- Search, Filters, Sort & View Controls -->
+    <section class="bg-white rounded-2xl border border-editorial-border p-4 shadow-sm space-y-3">
+      <div class="flex flex-col lg:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <svg
+            class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            dir="auto"
+            placeholder="Search by ID, title, author, publisher, translator, series, or notes..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+          />
+        </div>
+
+        <!-- View Toggle & Clear -->
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-xl border border-slate-200 p-1 bg-slate-50">
+            <button
+              id="gridViewBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition bg-white text-indigo-700 shadow-sm"
+              aria-label="Grid View"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              Grid
+            </button>
+            <button
+              id="tableViewBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900"
+              aria-label="Table View"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              Table
+            </button>
+          </div>
+
+          <button
+            id="clearFiltersBtn"
+            type="button"
+            class="px-3 py-2 rounded-xl text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap"
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Dropdowns Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <select id="ownerFilter" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          <option value="">All Owners</option>
+        </select>
+
+        <select id="languageFilter" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          <option value="">All Languages</option>
+        </select>
+
+        <select id="publisherFilter" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          <option value="">All Publishers</option>
+        </select>
+
+        <select id="statusFilter" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          <option value="">All Read Status</option>
+          <option value="Unread">Unread</option>
+          <option value="Reading">Reading</option>
+          <option value="Read">Read</option>
+        </select>
+
+        <select id="coverFilter" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          <option value="">All Cover Status</option>
+          <option value="has">Has Cover</option>
+          <option value="missing">Missing Cover</option>
+        </select>
+
+        <select id="sortSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+          <option value="id-asc">Sort: ID (Low → High)</option>
+          <option value="id-desc">Sort: ID (High → Low)</option>
+          <option value="title-asc">Sort: Title (A–Z)</option>
+          <option value="author-asc">Sort: Author (A–Z)</option>
+          <option value="publisher-asc">Sort: Publisher (A–Z)</option>
+          <option value="status-asc">Sort: Read Status</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Results Area -->
+    <section id="resultsSection" aria-live="polite">
+      <!-- Grid Container -->
+      <div id="gridContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+
+      <!-- Table Container -->
+      <div id="tableContainer" class="hidden bg-white rounded-2xl border border-editorial-border shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-editorial-border text-[11px] uppercase tracking-wider text-slate-500">
+              <tr>
+                <th class="px-4 py-3 font-semibold w-14">ID</th>
+                <th class="px-4 py-3 font-semibold min-w-[200px]">Title &amp; Author</th>
+                <th class="px-4 py-3 font-semibold">Owner</th>
+                <th class="px-4 py-3 font-semibold">Publisher</th>
+                <th class="px-4 py-3 font-semibold">Language</th>
+                <th class="px-4 py-3 font-semibold">Status</th>
+                <th class="px-4 py-3 font-semibold">Rating</th>
+                <th class="px-4 py-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-editorial-border p-12 text-center shadow-sm">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <h3 class="text-base font-semibold text-slate-800">No books match your filters</h3>
+        <p class="text-sm text-slate-500 mt-1">Try adjusting your search query or clearing active filters.</p>
+        <button
+          id="emptyClearBtn"
+          type="button"
+          class="mt-4 px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 transition"
+        >
+          Clear All Filters
+        </button>
+      </div>
+    </section>
+
+    <!-- Pagination Bar -->
+    <nav id="paginationBar" class="hidden flex items-center justify-between bg-white rounded-xl border border-editorial-border px-4 py-3 shadow-sm">
+      <p id="pageInfo" class="text-xs sm:text-sm text-slate-600"></p>
+      <div class="flex items-center gap-2">
+        <button
+          id="prevPageBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+        >
+          Previous
+        </button>
+        <span id="pageIndicator" class="text-xs sm:text-sm font-medium text-slate-700 px-2"></span>
+        <button
+          id="nextPageBtn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-editorial-border bg-white/60 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Shared Library · Zero-auth localStorage + Export JSON workflow</span>
+      <span>Built for GitHub Pages hosting</span>
+    </div>
+  </footer>
+
+  <!-- Edit Book Modal -->
+  <div
+    id="editModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="editModalTitle"
+  >
+    <div class="bg-white rounded-2xl border border-editorial-border shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-editorial-border bg-slate-50/70">
+        <div>
+          <h2 id="editModalTitle" class="text-base sm:text-lg font-bold text-slate-900">Edit Book Details</h2>
+          <p class="text-xs text-slate-500">ID, Title, and Author are locked to keep catalog integrity.</p>
+        </div>
+        <button
+          id="closeEditModalBtn"
+          type="button"
+          class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition"
+          aria-label="Close modal"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="editForm" class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-[160px_1fr] gap-5">
+          <!-- Live Cover Preview -->
+          <div class="flex flex-col items-center gap-2.5">
+            <div id="modalCoverPreview" class="w-36 md:w-full aspect-[2/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm flex items-center justify-center"></div>
+            <a
+              id="modalLookupLink"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Open Cover Lookup
+            </a>
+          </div>
+
+          <!-- Fields -->
+          <div class="space-y-4">
+            <!-- Locked Identity Section -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                Locked Fields (Read-Only)
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label class="block text-xs font-medium text-slate-500 mb-1">ID</label>
+                  <input id="editId" type="text" disabled class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 text-slate-600 text-sm cursor-not-allowed" />
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-medium text-slate-500 mb-1">Title</label>
+                  <input id="editTitle" type="text" dir="auto" disabled class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 text-slate-600 text-sm cursor-not-allowed" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">Author</label>
+                <input id="editAuthor" type="text" dir="auto" disabled class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 text-slate-600 text-sm cursor-not-allowed" />
+              </div>
+            </div>
+
+            <!-- Editable Fields -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="editOwner" class="block text-xs font-medium text-slate-700 mb-1">Owner</label>
+                <input id="editOwner" type="text" dir="auto" list="ownerSuggestions" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                <datalist id="ownerSuggestions">
+                  <option value="Hana"></option>
+                  <option value="Yasin"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="editLanguage" class="block text-xs font-medium text-slate-700 mb-1">Language</label>
+                <input id="editLanguage" type="text" dir="auto" list="languageSuggestions" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+                <datalist id="languageSuggestions">
+                  <option value="Arabic"></option>
+                  <option value="English"></option>
+                  <option value="German"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="editPublisher" class="block text-xs font-medium text-slate-700 mb-1">Publisher</label>
+                <input id="editPublisher" type="text" dir="auto" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label for="editTranslator" class="block text-xs font-medium text-slate-700 mb-1">Translator</label>
+                <input id="editTranslator" type="text" dir="auto" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="editSeries" class="block text-xs font-medium text-slate-700 mb-1">Series &amp; Number</label>
+                <input id="editSeries" type="text" dir="auto" placeholder="Optional series name & number" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div>
+                <label for="editReadStatus" class="block text-xs font-medium text-slate-700 mb-1">Read Status</label>
+                <select id="editReadStatus" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="Unread">Unread</option>
+                  <option value="Reading">Reading</option>
+                  <option value="Read">Read</option>
+                </select>
+              </div>
+              <div>
+                <label for="editRating" class="block text-xs font-medium text-slate-700 mb-1">Rating</label>
+                <select id="editRating" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500">
+                  <option value="">No rating</option>
+                  <option value="1">1 ★</option>
+                  <option value="2">2 ★★</option>
+                  <option value="3">3 ★★★</option>
+                  <option value="4">4 ★★★★</option>
+                  <option value="5">5 ★★★★★</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="editCoverImageUrl" class="block text-xs font-medium text-slate-700 mb-1">Cover Image URL</label>
+                <input id="editCoverImageUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="editCoverLookupUrl" class="block text-xs font-medium text-slate-700 mb-1">Cover Lookup URL</label>
+                <input id="editCoverLookupUrl" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="editNotes" class="block text-xs font-medium text-slate-700 mb-1">Notes</label>
+                <textarea id="editNotes" rows="3" dir="auto" placeholder="Personal notes, shelf location, borrowed status..." class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"></textarea>
+              </div>
+            </div>
+
+            <!-- Collapsible Reference Fields -->
+            <details class="rounded-xl border border-slate-200 bg-slate-50/60">
+              <summary class="px-3.5 py-2.5 text-xs font-medium text-slate-600 cursor-pointer select-none hover:text-slate-900">
+                Reference Info (Original Title, Author &amp; Duplicate Flag)
+              </summary>
+              <div class="px-3.5 pb-3.5 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div>
+                  <span class="text-slate-500 block">Original Title</span>
+                  <span id="refOriginalTitle" dir="auto" class="font-medium text-slate-700"></span>
+                </div>
+                <div>
+                  <span class="text-slate-500 block">Original Author</span>
+                  <span id="refOriginalAuthor" dir="auto" class="font-medium text-slate-700"></span>
+                </div>
+                <div class="sm:col-span-2">
+                  <span class="text-slate-500 block">Duplicate Flag</span>
+                  <span id="refDuplicateFlag" class="font-medium text-slate-700"></span>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </form>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-editorial-border bg-slate-50/70">
+        <button
+          id="cancelEditBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="saveEditBtn"
+          type="submit"
+          form="editForm"
+          class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm"
+        >
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal (replaces confirm()) -->
+  <div
+    id="resetModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-white rounded-2xl border border-editorial-border shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Reset Local Edits?</h3>
+          <p class="text-sm text-slate-600 mt-1">
+            This will clear all edits saved in your browser's <code>localStorage</code> and reload the catalog from <code>./books.json</code>. Export first if you want to keep your changes.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition"
+        >
+          Reset Edits
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // Configuration & Embedded Fallback Sample (6 books)
+      // ============================================================
+      const STORAGE_KEY_EDITS = 'shared_library_local_edits_v1';
+      const STORAGE_KEY_IMPORTED = 'shared_library_imported_catalog_v1';
+      const PAGE_SIZE = 48;
+
+      const SAMPLE_BOOKS = [
+        {
+          id: 1,
+          title: 'Wuthering Heights',
+          author: 'Emily Brontë',
+          owner: 'Hana',
+          translator: '',
+          publisher: 'Wordsworth Editions',
+          series: '',
+          language: 'English',
+          duplicateFlag: '',
+          coverImageUrl: 'https://covers.openlibrary.org/b/isbn/9780460873116-L.jpg',
+          coverLookupUrl: 'https://openlibrary.org/search?q=Wuthering%20Heights%20Emily%20Bront%C3%AB',
+          originalTitle: 'Wuthering Heights',
+          originalAuthor: 'Emily Bronte',
+          readStatus: 'Unread',
+          rating: '',
+          notes: ''
+        },
+        {
+          id: 2,
+          title: 'Pride and Prejudice',
+          author: 'Jane Austen',
+          owner: 'Hana',
+          translator: '',
+          publisher: 'Penguin Classics',
+          series: '',
+          language: 'English',
+          duplicateFlag: '',
+          coverImageUrl: 'https://covers.openlibrary.org/b/isbn/9780141439518-L.jpg',
+          coverLookupUrl: 'https://openlibrary.org/search?q=Pride%20and%20Prejudice%20Jane%20Austen',
+          originalTitle: 'Pride and Prejudice',
+          originalAuthor: 'Jane Austin',
+          readStatus: 'Read',
+          rating: '5',
+          notes: 'Classic favorite'
+        },
+        {
+          id: 3,
+          title: 'The Great Gatsby',
+          author: 'F. Scott Fitzgerald',
+          owner: 'Hana',
+          translator: '',
+          publisher: 'Scribner',
+          series: '',
+          language: 'English',
+          duplicateFlag: '',
+          coverImageUrl: '',
+          coverLookupUrl: 'https://openlibrary.org/search?q=The%20Great%20Gatsby%20F.%20Scott%20Fitzgerald',
+          originalTitle: 'The Great Gatsby',
+          originalAuthor: 'F.Scott Fitzgerald',
+          readStatus: 'Reading',
+          rating: '',
+          notes: ''
+        },
+        {
+          id: 147,
+          title: 'موسوعة وصف مصر - الجزء 1 - المصريون المحدثون',
+          author: 'علماء الحملة الفرنسية',
+          owner: 'Yasin',
+          translator: 'زهير الشايب',
+          publisher: 'الهيئة المصرية العامة للكتاب',
+          series: '',
+          language: 'Arabic',
+          duplicateFlag: '',
+          coverImageUrl: '',
+          coverLookupUrl: 'https://www.neelwafurat.com/locate.aspx?search=books&entry=%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9%20%D9%88%D8%B5%D9%81%20%D9%85%D8%B5%D8%B1&mode=0',
+          originalTitle: 'موسوعة وصف مصر - الجزء 1 - المصريون المحدثون',
+          originalAuthor: 'علماء الحملة الفرنسية',
+          readStatus: 'Unread',
+          rating: '',
+          notes: ''
+        },
+        {
+          id: 214,
+          title: 'كل رجال الباشا',
+          author: 'خالد فهمي',
+          owner: 'Yasin',
+          translator: '',
+          publisher: 'دار الشروق',
+          series: '',
+          language: 'Arabic',
+          duplicateFlag: '',
+          coverImageUrl: '',
+          coverLookupUrl: 'https://www.neelwafurat.com/locate.aspx?search=books&entry=%D9%83%D9%84%20%D8%B1%D8%AC%D8%A7%D9%84%20%D8%A7%D9%84%D8%A8%D8%A7%D8%B4%D8%A7&mode=0',
+          originalTitle: 'كل رجال الباشا',
+          originalAuthor: 'خالد فهمي',
+          readStatus: 'Read',
+          rating: '5',
+          notes: ''
+        },
+        {
+          id: 404,
+          title: 'الاستشراق و السياسة في العالم العربي في العصر الحديث',
+          author: 'زكريا صادق الرفاعي',
+          owner: 'Yasin',
+          translator: '',
+          publisher: 'الهيئة المصرية العامة للكتاب',
+          series: 'تاريخ المصريين - 354',
+          language: 'Arabic',
+          duplicateFlag: '',
+          coverImageUrl: '',
+          coverLookupUrl: 'https://www.neelwafurat.com/locate.aspx?search=books&entry=%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%B1%D8%A7%D9%82%20%D9%88%20%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%B3%D8%A9&mode=0',
+          originalTitle: 'الاستشراق و السياسة في العالم العربي في العصر الحديث',
+          originalAuthor: 'زكريا صادق الرفاعي',
+          readStatus: 'Unread',
+          rating: '',
+          notes: ''
+        }
+      ];
+
+      // ============================================================
+      // Application State
+      // ============================================================
+      let baseBooks = [];
+      let books = [];
+      let localEdits = {}; // map of bookId -> partial edited object
+      let currentView = 'grid'; // 'grid' | 'table'
+      let currentPage = 1;
+      let filteredBooks = [];
+      let editingBookId = null;
+
+      // ============================================================
+      // DOM References
+      // ============================================================
+      const el = {
+        importFileInput: document.getElementById('importFileInput'),
+        importBtn: document.getElementById('importBtn'),
+        bannerImportBtn: document.getElementById('bannerImportBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        fallbackBanner: document.getElementById('fallbackBanner'),
+        localEditsBadge: document.getElementById('localEditsBadge'),
+        localEditsCount: document.getElementById('localEditsCount'),
+        statTotal: document.getElementById('statTotal'),
+        statShowing: document.getElementById('statShowing'),
+        statHana: document.getElementById('statHana'),
+        statYasin: document.getElementById('statYasin'),
+        statCovers: document.getElementById('statCovers'),
+        statRead: document.getElementById('statRead'),
+        statReading: document.getElementById('statReading'),
+        statUnread: document.getElementById('statUnread'),
+        searchInput: document.getElementById('searchInput'),
+        ownerFilter: document.getElementById('ownerFilter'),
+        languageFilter: document.getElementById('languageFilter'),
+        publisherFilter: document.getElementById('publisherFilter'),
+        statusFilter: document.getElementById('statusFilter'),
+        coverFilter: document.getElementById('coverFilter'),
+        sortSelect: document.getElementById('sortSelect'),
+        clearFiltersBtn: document.getElementById('clearFiltersBtn'),
+        emptyClearBtn: document.getElementById('emptyClearBtn'),
+        gridViewBtn: document.getElementById('gridViewBtn'),
+        tableViewBtn: document.getElementById('tableViewBtn'),
+        gridContainer: document.getElementById('gridContainer'),
+        tableContainer: document.getElementById('tableContainer'),
+        tableBody: document.getElementById('tableBody'),
+        emptyState: document.getElementById('emptyState'),
+        paginationBar: document.getElementById('paginationBar'),
+        pageInfo: document.getElementById('pageInfo'),
+        pageIndicator: document.getElementById('pageIndicator'),
+        prevPageBtn: document.getElementById('prevPageBtn'),
+        nextPageBtn: document.getElementById('nextPageBtn'),
+        // Edit Modal
+        editModal: document.getElementById('editModal'),
+        closeEditModalBtn: document.getElementById('closeEditModalBtn'),
+        cancelEditBtn: document.getElementById('cancelEditBtn'),
+        editForm: document.getElementById('editForm'),
+        modalCoverPreview: document.getElementById('modalCoverPreview'),
+        modalLookupLink: document.getElementById('modalLookupLink'),
+        editId: document.getElementById('editId'),
+        editTitle: document.getElementById('editTitle'),
+        editAuthor: document.getElementById('editAuthor'),
+        editOwner: document.getElementById('editOwner'),
+        editLanguage: document.getElementById('editLanguage'),
+        editPublisher: document.getElementById('editPublisher'),
+        editTranslator: document.getElementById('editTranslator'),
+        editSeries: document.getElementById('editSeries'),
+        editReadStatus: document.getElementById('editReadStatus'),
+        editRating: document.getElementById('editRating'),
+        editCoverImageUrl: document.getElementById('editCoverImageUrl'),
+        editCoverLookupUrl: document.getElementById('editCoverLookupUrl'),
+        editNotes: document.getElementById('editNotes'),
+        refOriginalTitle: document.getElementById('refOriginalTitle'),
+        refOriginalAuthor: document.getElementById('refOriginalAuthor'),
+        refDuplicateFlag: document.getElementById('refDuplicateFlag'),
+        // Reset Modal
+        resetModal: document.getElementById('resetModal'),
+        cancelResetBtn: document.getElementById('cancelResetBtn'),
+        confirmResetBtn: document.getElementById('confirmResetBtn'),
+        // Toast
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      // ============================================================
+      // Utility Functions
+      // ============================================================
+      function normalizeText(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .toLowerCase()
+          // Remove Arabic tashkeel / diacritics
+          .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+          // Normalize Alef variants
+          .replace(/[أإآٱ]/g, 'ا')
+          // Normalize Ta Marbuta
+          .replace(/ة/g, 'ه')
+          // Normalize Alef Maqsura
+          .replace(/ى/g, 'ي')
+          .trim();
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function normalizeBook(raw) {
+        return {
+          id: Number(raw.id),
+          title: String(raw.title ?? ''),
+          author: String(raw.author ?? ''),
+          owner: String(raw.owner ?? ''),
+          translator: String(raw.translator ?? ''),
+          publisher: String(raw.publisher ?? ''),
+          series: String(raw.series ?? ''),
+          language: String(raw.language ?? ''),
+          duplicateFlag: String(raw.duplicateFlag ?? ''),
+          coverImageUrl: String(raw.coverImageUrl ?? '').trim(),
+          coverLookupUrl: String(raw.coverLookupUrl ?? '').trim(),
+          originalTitle: String(raw.originalTitle ?? raw.title ?? ''),
+          originalAuthor: String(raw.originalAuthor ?? raw.author ?? ''),
+          readStatus: ['Unread', 'Reading', 'Read'].includes(raw.readStatus) ? raw.readStatus : 'Unread',
+          rating: String(raw.rating ?? ''),
+          notes: String(raw.notes ?? ''),
+        };
+      }
+
+      function showToast(message, type = 'success') {
+        const colors = {
+          success: 'bg-slate-900 text-white border-slate-800',
+          info: 'bg-indigo-600 text-white border-indigo-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-lg transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.success}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function ownerBadgeClass(owner) {
+        const lower = (owner || '').toLowerCase();
+        if (lower === 'hana') return 'bg-rose-50 text-rose-700 border-rose-200';
+        if (lower === 'yasin') return 'bg-sky-50 text-sky-700 border-sky-200';
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+
+      function statusBadgeClass(status) {
+        if (status === 'Read') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (status === 'Reading') return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-slate-100 text-slate-600 border-slate-200';
+      }
+
+      function placeholderPalette(owner) {
+        const lower = (owner || '').toLowerCase();
+        if (lower === 'hana') {
+          return 'from-rose-50 via-stone-50 to-amber-50 border-rose-100';
+        }
+        return 'from-indigo-50 via-slate-50 to-sky-50 border-indigo-100';
+      }
+
+      // ============================================================
+      // LocalStorage Persistence
+      // ============================================================
+      function loadLocalEdits() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_EDITS);
+          localEdits = saved ? JSON.parse(saved) : {};
+        } catch {
+          localEdits = {};
+        }
+      }
+
+      function saveLocalEdits() {
+        try {
+          localStorage.setItem(STORAGE_KEY_EDITS, JSON.stringify(localEdits));
+        } catch {
+          showToast('Could not save to localStorage (storage may be full).', 'error');
+        }
+        updateLocalEditsBadge();
+      }
+
+      function updateLocalEditsBadge() {
+        const count = Object.keys(localEdits).length;
+        el.localEditsCount.textContent = count;
+        if (count > 0) {
+          el.localEditsBadge.classList.remove('hidden');
+          el.localEditsBadge.classList.add('inline-flex');
+        } else {
+          el.localEditsBadge.classList.add('hidden');
+          el.localEditsBadge.classList.remove('inline-flex');
+        }
+      }
+
+      function applyEditsToCatalog() {
+        books = baseBooks.map((b) => {
+          const patch = localEdits[b.id];
+          if (!patch) return { ...b };
+          // Strictly preserve locked fields: id, title, author, and reference originals
+          return {
+            ...b,
+            ...patch,
+            id: b.id,
+            title: b.title,
+            author: b.author,
+            originalTitle: b.originalTitle,
+            originalAuthor: b.originalAuthor,
+            duplicateFlag: b.duplicateFlag,
+          };
+        });
+      }
+
+      // ============================================================
+      // Data Loading
+      // ============================================================
+      async function loadCatalog() {
+        loadLocalEdits();
+
+        // Check if user previously imported a catalog
+        try {
+          const importedRaw = localStorage.getItem(STORAGE_KEY_IMPORTED);
+          if (importedRaw) {
+            const parsed = JSON.parse(importedRaw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              baseBooks = parsed.map(normalizeBook);
+              el.fallbackBanner.classList.add('hidden');
+              finalizeLoad();
+              return;
+            }
+          }
+        } catch {
+          localStorage.removeItem(STORAGE_KEY_IMPORTED);
+        }
+
+        // Try fetching ./books.json
+        try {
+          const response = await fetch('./books.json', { cache: 'no-store' });
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          const data = await response.json();
+          if (!Array.isArray(data)) throw new Error('Invalid JSON format');
+          baseBooks = data.map(normalizeBook);
+          el.fallbackBanner.classList.add('hidden');
+        } catch {
+          baseBooks = SAMPLE_BOOKS.map(normalizeBook);
+          el.fallbackBanner.classList.remove('hidden');
+        }
+
+        finalizeLoad();
+      }
+
+      function finalizeLoad() {
+        applyEditsToCatalog();
+        updateLocalEditsBadge();
+        populateFilterDropdowns();
+        applyFiltersAndRender(true);
+      }
+
+      // ============================================================
+      // Dynamic Filter Dropdowns
+      // ============================================================
+      function populateFilterDropdowns() {
+        const owners = Array.from(new Set(books.map((b) => b.owner).filter(Boolean))).sort();
+        const languages = Array.from(new Set(books.map((b) => b.language).filter(Boolean))).sort();
+        const publishers = Array.from(new Set(books.map((b) => b.publisher).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ar'));
+
+        const fillSelect = (selectEl, label, values) => {
+          const prev = selectEl.value;
+          selectEl.innerHTML = `<option value="">${label}</option>` +
+            values.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+          if (values.includes(prev)) selectEl.value = prev;
+        };
+
+        fillSelect(el.ownerFilter, 'All Owners', owners);
+        fillSelect(el.languageFilter, 'All Languages', languages);
+        fillSelect(el.publisherFilter, 'All Publishers', publishers);
+      }
+
+      // ============================================================
+      // Filtering, Sorting & Stats
+      // ============================================================
+      function updateStats() {
+        el.statTotal.textContent = books.length;
+        el.statShowing.textContent = filteredBooks.length;
+        el.statHana.textContent = books.filter((b) => b.owner.toLowerCase() === 'hana').length;
+        el.statYasin.textContent = books.filter((b) => b.owner.toLowerCase() === 'yasin').length;
+        el.statCovers.textContent = books.filter((b) => Boolean(b.coverImageUrl)).length;
+        el.statRead.textContent = books.filter((b) => b.readStatus === 'Read').length;
+        el.statReading.textContent = books.filter((b) => b.readStatus === 'Reading').length;
+        el.statUnread.textContent = books.filter((b) => b.readStatus === 'Unread').length;
+      }
+
+      function applyFiltersAndRender(resetPage = false) {
+        if (resetPage) currentPage = 1;
+
+        const query = normalizeText(el.searchInput.value);
+        const owner = el.ownerFilter.value;
+        const language = el.languageFilter.value;
+        const publisher = el.publisherFilter.value;
+        const status = el.statusFilter.value;
+        const cover = el.coverFilter.value;
+        const sort = el.sortSelect.value;
+
+        filteredBooks = books.filter((b) => {
+          if (owner && b.owner !== owner) return false;
+          if (language && b.language !== language) return false;
+          if (publisher && b.publisher !== publisher) return false;
+          if (status && b.readStatus !== status) return false;
+          if (cover === 'has' && !b.coverImageUrl) return false;
+          if (cover === 'missing' && b.coverImageUrl) return false;
+
+          if (query) {
+            const haystack = normalizeText(
+              `${b.id} ${b.title} ${b.author} ${b.publisher} ${b.translator} ${b.series} ${b.notes}`
+            );
+            if (!haystack.includes(query)) return false;
+          }
+          return true;
+        });
+
+        // Sort
+        const statusOrder = { Reading: 1, Unread: 2, Read: 3 };
+        filteredBooks.sort((a, b) => {
+          switch (sort) {
+            case 'id-desc':
+              return b.id - a.id;
+            case 'title-asc':
+              return a.title.localeCompare(b.title, 'ar', { sensitivity: 'base' });
+            case 'author-asc':
+              return a.author.localeCompare(b.author, 'ar', { sensitivity: 'base' });
+            case 'publisher-asc':
+              return (a.publisher || 'zzz').localeCompare(b.publisher || 'zzz', 'ar', { sensitivity: 'base' });
+            case 'status-asc':
+              return (statusOrder[a.readStatus] || 9) - (statusOrder[b.readStatus] || 9);
+            case 'id-asc':
+            default:
+              return a.id - b.id;
+          }
+        });
+
+        updateStats();
+        renderResults();
+      }
+
+      // ============================================================
+      // Cover Placeholder HTML Helper
+      // ============================================================
+      function buildCoverFallbackHtml(book) {
+        const lookupBtn = book.coverLookupUrl
+          ? `<a href="${escapeHtml(book.coverLookupUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="Find cover" class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/80 hover:bg-white text-[11px] font-medium text-indigo-700 border border-slate-200/80 shadow-sm transition">
+               <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+               </svg>
+               Find Cover
+             </a>`
+          : '';
+
+        return `
+          <div class="w-full h-full bg-gradient-to-br ${placeholderPalette(book.owner)} p-4 flex flex-col justify-between text-center border-b border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-semibold text-slate-400">#${book.id}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${ownerBadgeClass(book.owner)}">${escapeHtml(book.owner || 'Shared')}</span>
+            </div>
+            <div class="my-auto py-2 space-y-1.5">
+              <p dir="auto" class="text-sm font-bold text-slate-800 leading-snug line-clamp-3">${escapeHtml(book.title)}</p>
+              <p dir="auto" class="text-xs text-slate-500 line-clamp-2">${escapeHtml(book.author || 'Unknown Author')}</p>
+            </div>
+            <div class="flex justify-center">${lookupBtn}</div>
+          </div>
+        `;
+      }
+
+      // ============================================================
+      // Rendering (Grid & Table + Pagination)
+      // ============================================================
+      function renderResults() {
+        const total = filteredBooks.length;
+        const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * PAGE_SIZE;
+        const endIdx = Math.min(startIdx + PAGE_SIZE, total);
+        const pageItems = filteredBooks.slice(startIdx, endIdx);
+
+        if (total === 0) {
+          el.gridContainer.classList.add('hidden');
+          el.tableContainer.classList.add('hidden');
+          el.emptyState.classList.remove('hidden');
+          el.paginationBar.classList.add('hidden');
+          return;
+        }
+
+        el.emptyState.classList.add('hidden');
+
+        if (currentView === 'grid') {
+          el.tableContainer.classList.add('hidden');
+          el.gridContainer.classList.remove('hidden');
+          renderGrid(pageItems);
+        } else {
+          el.gridContainer.classList.add('hidden');
+          el.tableContainer.classList.remove('hidden');
+          renderTable(pageItems);
+        }
+
+        // Pagination
+        if (total > PAGE_SIZE) {
+          el.paginationBar.classList.remove('hidden');
+          el.paginationBar.classList.add('flex');
+          el.pageInfo.textContent = `Showing ${startIdx + 1}–${endIdx} of ${total} books`;
+          el.pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+          el.prevPageBtn.disabled = currentPage <= 1;
+          el.nextPageBtn.disabled = currentPage >= totalPages;
+        } else {
+          el.paginationBar.classList.add('hidden');
+          el.paginationBar.classList.remove('flex');
+        }
+      }
+
+      function renderGrid(items) {
+        el.gridContainer.innerHTML = items.map((book) => {
+          const isEdited = Boolean(localEdits[book.id]);
+          const coverHtml = book.coverImageUrl
+            ? `<div class="relative w-full h-full bg-slate-100">
+                 <img
+                   src="${escapeHtml(book.coverImageUrl)}"
+                   alt="${escapeHtml(book.title)}"
+                   loading="lazy"
+                   class="w-full h-full object-cover"
+                   onerror="this.parentElement.innerHTML = window.__buildFallback(${book.id});"
+                 />
+                 <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold border shadow-sm bg-white/95 ${ownerBadgeClass(book.owner)}">${escapeHtml(book.owner || 'Shared')}</span>
+               </div>`
+            : buildCoverFallbackHtml(book);
+
+          return `
+            <article class="bg-white rounded-2xl border ${isEdited ? 'border-amber-300 ring-1 ring-amber-200/70' : 'border-editorial-border'} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+              <!-- Cover Area -->
+              <div class="aspect-[2/3] max-h-72 w-full overflow-hidden shrink-0">
+                ${coverHtml}
+              </div>
+
+              <!-- Card Body -->
+              <div class="p-4 flex-1 flex flex-col gap-2">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-[11px] font-medium text-slate-400">#${book.id}${isEdited ? ' · <span class="text-amber-600 font-semibold">Edited</span>' : ''}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${statusBadgeClass(book.readStatus)}">${escapeHtml(book.readStatus)}</span>
+                </div>
+
+                <div>
+                  <h3 dir="auto" class="text-sm font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(book.title)}</h3>
+                  <p dir="auto" class="text-xs text-slate-600 mt-0.5 line-clamp-1">${escapeHtml(book.author || 'Unknown Author')}</p>
+                </div>
+
+                <div class="text-[11px] text-slate-500 space-y-0.5 mt-auto pt-1">
+                  ${book.publisher ? `<p dir="auto" class="truncate"><span class="font-medium text-slate-400">Publisher:</span> ${escapeHtml(book.publisher)}</p>` : ''}
+                  ${book.translator ? `<p dir="auto" class="truncate"><span class="font-medium text-slate-400">Translator:</span> ${escapeHtml(book.translator)}</p>` : ''}
+                  ${book.series ? `<p dir="auto" class="truncate text-indigo-600 font-medium">${escapeHtml(book.series)}</p>` : ''}
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2.5 mt-1 border-t border-slate-100">
+                  <div class="flex items-center gap-1.5 text-xs">
+                    ${book.language ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium">${escapeHtml(book.language)}</span>` : ''}
+                    ${book.rating ? `<span class="text-amber-500 font-semibold text-xs">${escapeHtml(book.rating)} ★</span>` : ''}
+                  </div>
+                  <button
+                    type="button"
+                    data-edit-id="${book.id}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition"
+                  >
+                    Edit
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderTable(items) {
+        el.tableBody.innerHTML = items.map((book) => {
+          const isEdited = Boolean(localEdits[book.id]);
+          return `
+            <tr class="${isEdited ? 'bg-amber-50/40' : 'hover:bg-slate-50/80'} transition">
+              <td class="px-4 py-3 text-xs font-medium text-slate-500 whitespace-nowrap">
+                #${book.id}${isEdited ? '<span class="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-amber-500" title="Locally edited"></span>' : ''}
+              </td>
+              <td class="px-4 py-3">
+                <p dir="auto" class="font-semibold text-slate-900 text-sm line-clamp-1">${escapeHtml(book.title)}</p>
+                <p dir="auto" class="text-xs text-slate-500 line-clamp-1">${escapeHtml(book.author || 'Unknown Author')}${book.series ? ` · <span class="text-indigo-600">${escapeHtml(book.series)}</span>` : ''}</p>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${ownerBadgeClass(book.owner)}">${escapeHtml(book.owner || 'Shared')}</span>
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-600 max-w-[180px] truncate" dir="auto">${escapeHtml(book.publisher || '—')}</td>
+              <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(book.language || '—')}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${statusBadgeClass(book.readStatus)}">${escapeHtml(book.readStatus)}</span>
+              </td>
+              <td class="px-4 py-3 text-xs text-amber-500 font-semibold whitespace-nowrap">${book.rating ? `${escapeHtml(book.rating)} ★` : '—'}</td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <button
+                  type="button"
+                  data-edit-id="${book.id}"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition"
+                >
+                  Edit
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Expose fallback builder for inline image onerror handlers
+      window.__buildFallback = function (id) {
+        const book = books.find((b) => b.id === id);
+        return book ? buildCoverFallbackHtml(book) : '';
+      };
+
+      // ============================================================
+      // Edit Modal Logic
+      // ============================================================
+      function updateModalCoverPreview(url, book) {
+        const trimmed = (url || '').trim();
+        if (trimmed) {
+          el.modalCoverPreview.innerHTML = `
+            <img
+              src="${escapeHtml(trimmed)}"
+              alt="${escapeHtml(book.title)}"
+              class="w-full h-full object-cover"
+              onerror="this.parentElement.innerHTML = window.__buildFallback(${book.id});"
+            />
+          `;
+        } else {
+          el.modalCoverPreview.innerHTML = buildCoverFallbackHtml(book);
+        }
+      }
+
+      function openEditModal(bookId) {
+        const book = books.find((b) => b.id === Number(bookId));
+        if (!book) return;
+
+        editingBookId = book.id;
+        el.editId.value = book.id;
+        el.editTitle.value = book.title;
+        el.editAuthor.value = book.author;
+
+        el.editOwner.value = book.owner;
+        el.editLanguage.value = book.language;
+        el.editPublisher.value = book.publisher;
+        el.editTranslator.value = book.translator;
+        el.editSeries.value = book.series;
+        el.editReadStatus.value = book.readStatus || 'Unread';
+        el.editRating.value = book.rating || '';
+        el.editCoverImageUrl.value = book.coverImageUrl;
+        el.editCoverLookupUrl.value = book.coverLookupUrl;
+        el.editNotes.value = book.notes;
+
+        el.refOriginalTitle.textContent = book.originalTitle || '—';
+        el.refOriginalAuthor.textContent = book.originalAuthor || '—';
+        el.refDuplicateFlag.textContent = book.duplicateFlag || 'None';
+
+        const lookupHref = book.coverLookupUrl || '#';
+        el.modalLookupLink.href = lookupHref;
+        el.modalLookupLink.classList.toggle('opacity-50', !book.coverLookupUrl);
+        el.modalLookupLink.classList.toggle('pointer-events-none', !book.coverLookupUrl);
+
+        updateModalCoverPreview(book.coverImageUrl, book);
+        el.editModal.classList.remove('hidden');
+      }
+
+      function closeEditModal() {
+        el.editModal.classList.add('hidden');
+        editingBookId = null;
+      }
+
+      function handleSaveEdit(e) {
+        e.preventDefault();
+        if (editingBookId === null) return;
+
+        const base = baseBooks.find((b) => b.id === editingBookId);
+        if (!base) return;
+
+        // Only store editable fields (never id, title, author, or reference fields)
+        const patch = {
+          owner: el.editOwner.value.trim(),
+          language: el.editLanguage.value.trim(),
+          publisher: el.editPublisher.value.trim(),
+          translator: el.editTranslator.value.trim(),
+          series: el.editSeries.value.trim(),
+          readStatus: el.editReadStatus.value,
+          rating: el.editRating.value,
+          coverImageUrl: el.editCoverImageUrl.value.trim(),
+          coverLookupUrl: el.editCoverLookupUrl.value.trim(),
+          notes: el.editNotes.value.trim(),
+        };
+
+        localEdits[editingBookId] = patch;
+        saveLocalEdits();
+        applyEditsToCatalog();
+        populateFilterDropdowns();
+        applyFiltersAndRender(false);
+        closeEditModal();
+        showToast(`Saved changes for #${editingBookId} locally.`);
+      }
+
+      // ============================================================
+      // Export / Import / Reset
+      // ============================================================
+      function exportBooksJson() {
+        const jsonString = JSON.stringify(books, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'books.json';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${books.length} books to books.json`, 'info');
+      }
+
+      function handleImportFile(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(String(e.target?.result || ''));
+            if (!Array.isArray(parsed) || parsed.length === 0) {
+              throw new Error('JSON must be a non-empty array of books.');
+            }
+            const normalized = parsed.map(normalizeBook);
+            baseBooks = normalized;
+            localEdits = {};
+            localStorage.removeItem(STORAGE_KEY_EDITS);
+            localStorage.setItem(STORAGE_KEY_IMPORTED, JSON.stringify(normalized));
+            el.fallbackBanner.classList.add('hidden');
+            updateLocalEditsBadge();
+            applyEditsToCatalog();
+            populateFilterDropdowns();
+            applyFiltersAndRender(true);
+            showToast(`Imported ${normalized.length} books from ${file.name}`);
+          } catch (err) {
+            showToast('Import failed: ' + err.message, 'error');
+          } finally {
+            el.importFileInput.value = '';
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      function confirmResetLocalEdits() {
+        localStorage.removeItem(STORAGE_KEY_EDITS);
+        localStorage.removeItem(STORAGE_KEY_IMPORTED);
+        localEdits = {};
+        el.resetModal.classList.add('hidden');
+        loadCatalog();
+        showToast('Local edits cleared. Reloaded catalog.', 'info');
+      }
+
+      function clearFilters() {
+        el.searchInput.value = '';
+        el.ownerFilter.value = '';
+        el.languageFilter.value = '';
+        el.publisherFilter.value = '';
+        el.statusFilter.value = '';
+        el.coverFilter.value = '';
+        el.sortSelect.value = 'id-asc';
+        applyFiltersAndRender(true);
+      }
+
+      // ============================================================
+      // Event Listeners
+      // ============================================================
+      el.importBtn.addEventListener('click', () => el.importFileInput.click());
+      el.bannerImportBtn.addEventListener('click', () => el.importFileInput.click());
+      el.importFileInput.addEventListener('change', handleImportFile);
+      el.exportBtn.addEventListener('click', exportBooksJson);
+
+      el.resetBtn.addEventListener('click', () => el.resetModal.classList.remove('hidden'));
+      el.cancelResetBtn.addEventListener('click', () => el.resetModal.classList.add('hidden'));
+      el.confirmResetBtn.addEventListener('click', confirmResetLocalEdits);
+
+      el.searchInput.addEventListener('input', () => applyFiltersAndRender(true));
+      el.ownerFilter.addEventListener('change', () => applyFiltersAndRender(true));
+      el.languageFilter.addEventListener('change', () => applyFiltersAndRender(true));
+      el.publisherFilter.addEventListener('change', () => applyFiltersAndRender(true));
+      el.statusFilter.addEventListener('change', () => applyFiltersAndRender(true));
+      el.coverFilter.addEventListener('change', () => applyFiltersAndRender(true));
+      el.sortSelect.addEventListener('change', () => applyFiltersAndRender(true));
+      el.clearFiltersBtn.addEventListener('click', clearFilters);
+      el.emptyClearBtn.addEventListener('click', clearFilters);
+
+      el.gridViewBtn.addEventListener('click', () => {
+        currentView = 'grid';
+        el.gridViewBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition bg-white text-indigo-700 shadow-sm';
+        el.tableViewBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900';
+        renderResults();
+      });
+
+      el.tableViewBtn.addEventListener('click', () => {
+        currentView = 'table';
+        el.tableViewBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition bg-white text-indigo-700 shadow-sm';
+        el.gridViewBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900';
+        renderResults();
+      });
+
+      el.prevPageBtn.addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderResults();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      el.nextPageBtn.addEventListener('click', () => {
+        const totalPages = Math.ceil(filteredBooks.length / PAGE_SIZE);
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderResults();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+
+      // Delegated click handler for Edit buttons
+      document.getElementById('resultsSection').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-edit-id]');
+        if (btn) {
+          openEditModal(btn.getAttribute('data-edit-id'));
+        }
+      });
+
+      el.closeEditModalBtn.addEventListener('click', closeEditModal);
+      el.cancelEditBtn.addEventListener('click', closeEditModal);
+      el.editForm.addEventListener('submit', handleSaveEdit);
+
+      el.editCoverImageUrl.addEventListener('input', () => {
+        const book = books.find((b) => b.id === editingBookId);
+        if (book) updateModalCoverPreview(el.editCoverImageUrl.value, book);
+      });
+
+      el.editCoverLookupUrl.addEventListener('input', () => {
+        const val = el.editCoverLookupUrl.value.trim();
+        el.modalLookupLink.href = val || '#';
+        el.modalLookupLink.classList.toggle('opacity-50', !val);
+        el.modalLookupLink.classList.toggle('pointer-events-none', !val);
+      });
+
+      // Close modals on Escape or backdrop click
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!el.editModal.classList.contains('hidden')) closeEditModal();
+          if (!el.resetModal.classList.contains('hidden')) el.resetModal.classList.add('hidden');
+        }
+      });
+
+      el.editModal.addEventListener('click', (e) => {
+        if (e.target === el.editModal) closeEditModal();
+      });
+      el.resetModal.addEventListener('click', (e) => {
+        if (e.target === el.resetModal) el.resetModal.classList.add('hidden');
+      });
+
+      // Initialize App
+      loadCatalog();
+    })();
+  </script>
+</body>
+</html>
